@@ -48,29 +48,17 @@ function ProductDetails() {
 
   useEffect(() => {
     const controller = new AbortController();
-
     const fetchProduct = async () => {
       try {
         setLoading(true);
         setError("");
-
-        const response = await fetch(`${API_URL}/api/products/${id}`, {
-          signal: controller.signal,
-        });
+        const response = await fetch(`${API_URL}/api/products/${id}`, { signal: controller.signal });
         const data = await response.json();
-
         if (!response.ok) {
-          throw new Error(
-            data.message ||
-              (language === "Hindi"
-                ? "प्रोडक्ट नहीं मिला।"
-                : "Product not found.")
-          );
+          throw new Error(data.message || (language === "Hindi" ? "प्रोडक्ट नहीं मिला।" : "Product not found."));
         }
-
         const loadedProduct = data?.product || data;
         setProduct(loadedProduct);
-
         if (loadedProduct?.variants?.length) {
           setSelectedSize(loadedProduct.variants[0].size);
           setSelectedColor(loadedProduct.variants[0].color);
@@ -80,19 +68,12 @@ function ProductDetails() {
         }
       } catch (err) {
         if (err.name === "AbortError") return;
-
         console.error("Error fetching product:", err);
-        setError(
-          err.message ||
-            (language === "Hindi"
-              ? "प्रोडक्ट नहीं मिला।"
-              : "Product not found.")
-        );
+        setError(err.message || (language === "Hindi" ? "प्रोडक्ट नहीं मिला।" : "Product not found."));
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
     };
-
     if (id) fetchProduct();
     return () => controller.abort();
   }, [id, language]);
@@ -102,23 +83,26 @@ function ProductDetails() {
   // =========================
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchCompleteLook = async () => {
       try {
         setCompleteLookLoading(true);
         setCompleteLookError("");
-        const response = await fetch(API_URL + "/api/products/" + id + "/complete-look");
+        const response = await fetch(`${API_URL}/api/products/${id}/complete-look`, { signal: controller.signal });
         const data = await response.json();
         if (!response.ok || !data?.success) throw new Error(data?.message || "Could not load complete look.");
         setCompleteLook(data);
       } catch (err) {
+        if (err.name === "AbortError") return;
         console.error("Complete the Look error:", err);
         setCompleteLook(null);
         setCompleteLookError(err.message || "Could not load complete look.");
       } finally {
-        setCompleteLookLoading(false);
+        if (!controller.signal.aborted) setCompleteLookLoading(false);
       }
     };
     if (id) fetchCompleteLook();
+    return () => controller.abort();
   }, [id]);
 
   const getCompleteLookItems = () => {
