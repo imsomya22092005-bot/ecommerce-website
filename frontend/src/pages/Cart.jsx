@@ -101,10 +101,15 @@ function Cart() {
   const saveCart = (updatedCart) => {
     setCart(updatedCart);
 
-    localStorage.setItem(
-      "cart",
-      JSON.stringify(updatedCart)
-    );
+    // The backend is the source of truth; local storage is only a UI cache.
+    try {
+      localStorage.setItem(
+        "cart",
+        JSON.stringify(updatedCart)
+      );
+    } catch (error) {
+      console.warn("Could not update the local cart cache:", error);
+    }
 
     window.dispatchEvent(
       new Event("cartUpdated")
