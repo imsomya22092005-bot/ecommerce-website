@@ -30,8 +30,14 @@ function Checkout() {
   // TOKEN
   // =========================
 
-  const token =
-    localStorage.getItem("authToken");
+  const token = (() => {
+    try {
+      return localStorage.getItem("authToken");
+    } catch (error) {
+      console.warn("Could not read the authentication token:", error);
+      return null;
+    }
+  })();
 
   // =========================
   // NORMALIZE CART
@@ -418,25 +424,23 @@ function Checkout() {
         // FOR ORDER SUCCESS PAGE
         // =========================
 
-        localStorage.setItem(
-          "lastOrder",
-          JSON.stringify(
-            backendOrder
-          )
-        );
-
-        /* Save the latest delivery address for the navbar/profile UI. */
-        localStorage.setItem(
-          "shopSphereDeliveryAddress",
-          JSON.stringify({
-            fullName: form.name.trim(),
-            address: form.address.trim(),
-            city: form.city.trim(),
-            state: form.state.trim(),
-            pincode: form.pincode.trim(),
-            phone: form.phone.trim(),
-          })
-        );
+        // The backend has already saved the order. These local values are optional UI conveniences.
+        try {
+          localStorage.setItem("lastOrder", JSON.stringify(backendOrder));
+          localStorage.setItem(
+            "shopSphereDeliveryAddress",
+            JSON.stringify({
+              fullName: form.name.trim(),
+              address: form.address.trim(),
+              city: form.city.trim(),
+              state: form.state.trim(),
+              pincode: form.pincode.trim(),
+              phone: form.phone.trim(),
+            })
+          );
+        } catch (storageError) {
+          console.warn("Order placed, but local checkout details could not be cached:", storageError);
+        }
 
         window.dispatchEvent(
           new Event("deliveryUpdated")
