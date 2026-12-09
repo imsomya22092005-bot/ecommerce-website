@@ -47,18 +47,17 @@ function ProductDetails() {
   // =========================
 
   useEffect(() => {
+    const controller = new AbortController();
+
     const fetchProduct = async () => {
       try {
         setLoading(true);
         setError("");
 
-        const response =
-          await fetch(
-            `${API_URL}/api/products/${id}`
-          );
-
-        const data =
-          await response.json();
+        const response = await fetch(`${API_URL}/api/products/${id}`, {
+          signal: controller.signal,
+        });
+        const data = await response.json();
 
         if (!response.ok) {
           throw new Error(
@@ -80,11 +79,9 @@ function ProductDetails() {
           setSelectedColor(loadedProduct?.colors?.[0] || "");
         }
       } catch (err) {
-        console.error(
-          "Error fetching product:",
-          err
-        );
+        if (err.name === "AbortError") return;
 
+        console.error("Error fetching product:", err);
         setError(
           err.message ||
             (language === "Hindi"
@@ -92,13 +89,12 @@ function ProductDetails() {
               : "Product not found.")
         );
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 
-    if (id) {
-      fetchProduct();
-    }
+    if (id) fetchProduct();
+    return () => controller.abort();
   }, [id, language]);
 
   // =========================
